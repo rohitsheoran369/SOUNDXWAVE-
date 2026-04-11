@@ -11,20 +11,12 @@ import { cn } from "../lib/utils";
 export const Playlist = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { playlists, fetchPlaylists } = usePlaylistStore();
-  const [loading, setLoading] = useState(true);
+  const { playlists, removeFromPlaylist, deletePlaylist: deletePlaylistStore } = usePlaylistStore();
+  const [loading, setLoading] = useState(false);
   const { currentSong, isPlaying, setCurrentSong, togglePlay, setQueue, playWithQueue } = usePlayerStore();
   const { showConfirm } = useModalStore();
 
   const playlist = playlists.find((p) => p.id === id);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchPlaylists();
-      setLoading(false);
-    };
-    load();
-  }, [id, fetchPlaylists]);
 
   useEffect(() => {
     if (playlist) setQueue(playlist.songs);
@@ -45,21 +37,22 @@ export const Playlist = () => {
 
   const removeSong = async (songId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!id) return;
     try {
-      await axios.delete(`/api/playlists/${id}/songs/${songId}`);
-      fetchPlaylists();
+      await removeFromPlaylist(id, songId);
     } catch (error) {
       console.error("Failed to remove song:", error);
     }
   };
 
   const deletePlaylist = async () => {
+    if (!id) return;
     showConfirm(
       "Delete Playlist",
       "Are you sure you want to delete this playlist? This action cannot be undone.",
       async () => {
         try {
-          await axios.delete(`/api/playlists/${id}`);
+          await deletePlaylistStore(id);
           navigate("/library");
         } catch (error) {
           console.error("Failed to delete playlist:", error);

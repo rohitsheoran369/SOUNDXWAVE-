@@ -1,0 +1,10 @@
+name = "soundwave-music-player"
+pages_build_output_dir = "dist"
+
+[vars]
+# Add your environment variables here
+# YOUTUBE_API_KEY = "AIzaSyAdVrS95UMZp_4sCFerIdaW1GsRW12c8N8"
+
+[[routes]]
+pattern = "soundwave-music-player.pages.dev"
+custom_domain = true

@@ -16,10 +16,12 @@ import { Library } from "./pages/Library";
 import { Feed } from "./pages/Feed";
 import { ExpandedPlayer } from "./components/ExpandedPlayer";
 import { Modal } from "./components/Modal";
+import { AuthProvider } from "./context/AuthContext";
 
 export default function App() {
   return (
-    <Router>
+    <AuthProvider>
+      <Router>
       <div className="flex flex-col h-screen bg-black text-white overflow-hidden font-sans">
         <div className="flex flex-1 overflow-hidden">
           <div className="hidden md:block">
@@ -54,5 +56,6 @@ export default function App() {
         <Modal />
       </div>
     </Router>
+    </AuthProvider>
   );
 }

@@ -1,10 +1,11 @@
-import { Home, Search, Library, PlusSquare, Heart, Waves, LayoutGrid } from "lucide-react";
+import { Home, Search, Library, PlusSquare, Heart, Waves, LayoutGrid, LogOut, LogIn } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "../lib/utils";
 import { useEffect } from "react";
 import { usePlaylistStore } from "../store/usePlaylistStore";
 import { useModalStore } from "../store/useModalStore";
-import axios from "axios";
+import { useAuth } from "../context/AuthContext";
+import { signInWithGoogle, logout } from "../lib/firebase";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
@@ -15,22 +16,27 @@ const navItems = [
 
 export const Sidebar = () => {
   const location = useLocation();
-  const { playlists, fetchPlaylists } = usePlaylistStore();
+  const { playlists, init, createPlaylist } = usePlaylistStore();
   const { showPrompt } = useModalStore();
+  const { user } = useAuth();
 
   useEffect(() => {
-    fetchPlaylists();
-  }, [fetchPlaylists]);
+    const unsubscribe = init();
+    return () => unsubscribe();
+  }, [init, user]);
 
-  const createPlaylist = () => {
+  const handleCreatePlaylist = () => {
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
     showPrompt(
       "New Playlist",
       "Give your playlist a name.",
       async (name) => {
         if (name.trim()) {
           try {
-            await axios.post("/api/playlists", { name });
-            fetchPlaylists();
+            await createPlaylist(name);
           } catch (error) {
             console.error("Failed to create playlist:", error);
           }
@@ -66,7 +72,7 @@ export const Sidebar = () => {
 
       <div className="flex flex-col gap-4 mt-4">
         <button 
-          onClick={createPlaylist}
+          onClick={handleCreatePlaylist}
           className="flex items-center gap-4 text-sm font-medium text-zinc-400 hover:text-white transition-colors"
         >
           <div className="p-1 bg-zinc-400 rounded-sm text-black">
@@ -104,7 +110,24 @@ export const Sidebar = () => {
           ))}
         </div>
         <div className="mt-6 pt-4 border-t border-white/5">
-          <p className="text-[10px] text-zinc-500 font-medium">
+          {user ? (
+            <button 
+              onClick={logout}
+              className="flex items-center gap-2 text-[10px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest font-bold"
+            >
+              <LogOut size={14} />
+              Logout
+            </button>
+          ) : (
+            <button 
+              onClick={signInWithGoogle}
+              className="flex items-center gap-2 text-[10px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest font-bold"
+            >
+              <LogIn size={14} />
+              Login
+            </button>
+          )}
+          <p className="text-[10px] text-zinc-500 font-medium mt-4">
             Created by <span className="text-zinc-300 font-bold">rohit sheoran</span>
           </p>
         </div>

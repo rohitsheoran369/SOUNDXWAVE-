@@ -10,16 +10,16 @@ interface PlaylistMenuProps {
 }
 
 export const PlaylistMenu = ({ song, onClose }: PlaylistMenuProps) => {
-  const { playlists, fetchPlaylists } = usePlaylistStore();
+  const { playlists, init, addToPlaylist: addToPlaylistStore } = usePlaylistStore();
 
   useEffect(() => {
-    fetchPlaylists();
-  }, [fetchPlaylists]);
+    const unsubscribe = init();
+    return () => unsubscribe();
+  }, [init]);
 
   const addToPlaylist = async (playlistId: string) => {
     try {
-      await axios.post(`/api/playlists/${playlistId}/add`, { song });
-      fetchPlaylists();
+      await addToPlaylistStore(playlistId, song);
       onClose();
     } catch (error) {
       console.error(error);

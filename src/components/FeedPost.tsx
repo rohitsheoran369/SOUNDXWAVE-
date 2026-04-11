@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Heart, MessageCircle, Send, Play, Pause, MoreVertical } from "lucide-react";
 import { Song } from "../types";
 import { usePlayerStore } from "../store/usePlayerStore";
 import { cn } from "../lib/utils";
-import axios from "axios";
+import { db, auth, signInWithGoogle } from "../lib/firebase";
+import { doc, onSnapshot, setDoc, updateDoc, arrayUnion, increment } from "firebase/firestore";
 import { motion, AnimatePresence } from "motion/react";
+import { useAuth } from "../context/AuthContext";
 
 interface FeedPostProps {
   song: Song & { likes: number; isLiked: boolean; comments: any[] };
@@ -12,39 +14,86 @@ interface FeedPostProps {
 
 export const FeedPost: React.FC<FeedPostProps> = ({ song }) => {
   const { currentSong, isPlaying, playWithQueue, togglePlay } = usePlayerStore();
-  const [liked, setLiked] = useState(song.isLiked);
-  const [likesCount, setLikesCount] = useState(song.likes);
-  const [comments, setComments] = useState(song.comments);
+  const { user } = useAuth();
+  const [interaction, setInteraction] = useState<any>(null);
   const [commentText, setCommentText] = useState("");
   const [showComments, setShowComments] = useState(false);
 
   const isCurrent = currentSong?.id === song.id;
   const isPlayingThis = isCurrent && isPlaying;
 
+  useEffect(() => {
+    const unsubscribe = onSnapshot(doc(db, "interactions", song.id), (doc) => {
+      if (doc.exists()) {
+        setInteraction(doc.data());
+      } else {
+        setInteraction({ likes: 0, likedBy: [], comments: [] });
+      }
+    });
+    return unsubscribe;
+  }, [song.id]);
+
+  const liked = user ? interaction?.likedBy?.includes(user.uid) : false;
+  const likesCount = interaction?.likes || 0;
+  const comments = interaction?.comments || [];
+
   const handleLike = async () => {
-    try {
-      setLiked(!liked);
-      setLikesCount(prev => liked ? prev - 1 : prev + 1);
-      await axios.post(`/api/feed/${song.id}/like`);
-    } catch (error) {
-      console.error("Like error:", error);
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
+
+    const interactionRef = doc(db, "interactions", song.id);
+    if (!interaction) {
+      await setDoc(interactionRef, {
+        likes: 1,
+        likedBy: [user.uid],
+        comments: []
+      });
+    } else {
+      if (liked) {
+        await updateDoc(interactionRef, {
+          likes: increment(-1),
+          likedBy: interaction.likedBy.filter((id: string) => id !== user.uid)
+        });
+      } else {
+        await updateDoc(interactionRef, {
+          likes: increment(1),
+          likedBy: arrayUnion(user.uid)
+        });
+      }
     }
   };
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-
-    try {
-      const response = await axios.post(`/api/feed/${song.id}/comment`, {
-        text: commentText,
-        userName: "rohit sheoran" // Defaulting to creator name for demo
-      });
-      setComments([...comments, response.data]);
-      setCommentText("");
-    } catch (error) {
-      console.error("Comment error:", error);
+    if (!user) {
+      signInWithGoogle();
+      return;
     }
+
+    const interactionRef = doc(db, "interactions", song.id);
+    const newComment = {
+      id: Date.now().toString(),
+      userId: user.uid,
+      userName: user.displayName || "Anonymous",
+      text: commentText,
+      timestamp: new Date().toISOString()
+    };
+
+    if (!interaction) {
+      await setDoc(interactionRef, {
+        likes: 0,
+        likedBy: [],
+        comments: [newComment]
+      });
+    } else {
+      await updateDoc(interactionRef, {
+        comments: arrayUnion(newComment)
+      });
+    }
+    setCommentText("");
   };
 
   const handlePlay = () => {

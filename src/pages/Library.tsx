@@ -8,12 +8,13 @@ import { useModalStore } from "../store/useModalStore";
 import { usePlaylistStore } from "../store/usePlaylistStore";
 
 export const Library = () => {
-  const { playlists, loading, fetchPlaylists } = usePlaylistStore();
+  const { playlists, loading, init, deletePlaylist: deletePlaylistStore, createPlaylist: createPlaylistStore } = usePlaylistStore();
   const { showConfirm, showPrompt } = useModalStore();
 
   useEffect(() => {
-    fetchPlaylists();
-  }, [fetchPlaylists]);
+    const unsubscribe = init();
+    return () => unsubscribe();
+  }, [init]);
 
   const deletePlaylist = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -24,8 +25,7 @@ export const Library = () => {
       "Are you sure you want to delete this playlist?",
       async () => {
         try {
-          await axios.delete(`/api/playlists/${id}`);
-          fetchPlaylists();
+          await deletePlaylistStore(id);
         } catch (error) {
           console.error("Failed to delete playlist:", error);
         }
@@ -40,8 +40,7 @@ export const Library = () => {
       async (name) => {
         if (name.trim()) {
           try {
-            await axios.post("/api/playlists", { name });
-            fetchPlaylists();
+            await createPlaylistStore(name);
           } catch (error) {
             console.error("Failed to create playlist:", error);
           }

@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Song": {
+      "title": "Song",
+      "description": "A music track",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "artist": { "type": "string" },
+        "album": { "type": "string" },
+        "image": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "duration": { "type": "number" }
+      },
+      "required": ["id", "name", "artist", "image", "downloadUrl"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "A collection of songs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "isPublic": { "type": "boolean" },
+        "songs": { "type": "array", "items": { "$ref": "Song" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "name", "userId", "createdAt"]
+    },
+    "Interaction": {
+      "title": "Interaction",
+      "description": "Likes and comments for a song",
+      "type": "object",
+      "properties": {
+        "songId": { "type": "string" },
+        "likes": { "type": "number" },
+        "likedBy": { "type": "array", "items": { "type": "string" } },
+        "comments": { 
+          "type": "array", 
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "userId": { "type": "string" },
+              "userName": { "type": "string" },
+              "text": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/playlists/{playlistId}": {
+      "schema": "Playlist",
+      "description": "User playlists"
+    },
+    "/interactions/{songId}": {
+      "schema": "Interaction",
+      "description": "Song interactions (likes/comments)"
+    }
+  }
+}
